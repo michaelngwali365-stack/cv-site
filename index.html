@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Professional CV Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+  <!-- Navigation -->
+  <nav class="bg-white shadow p-4 flex justify-between">
+    <span id="siteName" class="font-bold text-xl">My Professional CV Portal</span>
+    <div class="space-x-4">
+      <a href="#home">Home</a>
+      <a href="#about">About</a>
+      <a href="#preview">CV Preview</a>
+      <a href="#gallery">Gallery</a>
+      <a href="#contact">Contact</a>
+      <a href="#login">Login</a>
+    </div>
+  </nav>
+
+  <!-- Home -->
+  <section id="home" class="p-10 text-center bg-blue-50">
+    <h1 id="name" class="text-4xl font-bold"></h1>
+    <p id="title" class="text-lg mt-2"></p>
+    <p class="mt-4 text-sm text-gray-600">Scan QR code to view my CV document</p>
+    <div class="mt-6" id="qrcode"></div>
+  </section>
+
+  <!-- About -->
+  <section id="about" class="p-10 bg-white">
+    <h2 class="text-2xl font-bold mb-4">About Me</h2>
+    <p id="aboutText"></p>
+  </section>
+
+  <!-- CV Preview -->
+  <section id="preview" class="p-10 bg-gray-50">
+    <h2 class="text-2xl font-bold mb-4">Curriculum Vitae (Preview Only)</h2>
+    <p class="text-sm text-gray-600 mb-2">This document can be read online but not downloaded.</p>
+    <iframe id="cvPreview" class="w-full h-[600px] border rounded" sandbox="allow-same-origin allow-scripts"></iframe>
+  </section>
+
+  <!-- Gallery -->
+  <section id="gallery" class="p-10 bg-white">
+    <h2 class="text-2xl font-bold mb-4">Gallery</h2>
+    <input id="photoUpload" type="file" accept="image/*" class="hidden" />
+    <button id="uploadBtn" class="hidden bg-blue-600 text-white px-4 py-2 rounded">Upload Photo</button>
+    <div id="galleryGrid" class="grid grid-cols-2 md:grid-cols-3 gap-4 mt-6"></div>
+  </section>
+
+  <!-- Contact -->
+  <section id="contact" class="p-10 bg-gray-50">
+    <h2 class="text-2xl font-bold mb-4">Contact</h2>
+    <p>Email: <span id="email"></span></p>
+  </section>
+
+  <!-- Login -->
+  <section id="login" class="p-10 bg-white">
+    <h2 class="text-2xl font-bold mb-4">Admin Login</h2>
+    <input id="username" class="p-2 border rounded mb-2 block" placeholder="Username" />
+    <input id="password" type="password" class="p-2 border rounded mb-2 block" placeholder="Password" />
+    <button onclick="login()" class="bg-blue-600 text-white px-4 py-2 rounded">Login</button>
+  </section>
+
+  <!-- Admin Panel -->
+  <section id="adminPanel" class="hidden p-10 bg-green-50">
+    <h2 class="text-2xl font-bold mb-4">Admin Panel – Edit CV</h2>
+    <input id="editSiteName" class="p-2 border rounded mb-2 block" placeholder="Site Name" />
+    <input id="editName" class="p-2 border rounded mb-2 block" placeholder="Your Name" />
+    <input id="editTitle" class="p-2 border rounded mb-2 block" placeholder="Your Title" />
+    <textarea id="editAbout" class="p-2 border rounded mb-2 block" placeholder="About you"></textarea>
+    <input id="editEmail" class="p-2 border rounded mb-2 block" placeholder="Email" />
+    <input id="cvLink" class="p-2 border rounded mb-4 block" placeholder="CV document URL (PDF)" />
+    <button onclick="saveContent()" class="bg-green-600 text-white px-4 py-2 rounded">Save Changes</button>
+  </section>
+
+<script>
+  const defaultData = {
+    siteName: "My Professional CV Portal",
+    name: "Your Name",
+    title: "Your Professional Title",
+    about: "Write something about yourself.",
+    email: "you@example.com",
+    cvUrl: "",
+    gallery: []
+  };
+
+  const data = JSON.parse(localStorage.getItem("cvData")) || defaultData;
+
+  function loadContent() {
+    siteName.textContent = data.siteName;
+    document.title = data.siteName;
+    name.textContent = data.name;
+    title.textContent = data.title;
+    aboutText.textContent = data.about;
+    email.textContent = data.email;
+
+    if (data.cvUrl) {
+      cvPreview.src = data.cvUrl;
+      document.getElementById("qrcode").innerHTML = "";
+      new QRCode(document.getElementById("qrcode"), {
+        text: data.cvUrl,
+        width: 128,
+        height: 128
+      });
+    }
+
+    galleryGrid.innerHTML = "";
+    data.gallery.forEach(img => {
+      const i = document.createElement("img");
+      i.src = img;
+      i.className = "rounded shadow";
+      galleryGrid.appendChild(i);
+    });
+  }
+
+  function login() {
+    if (username.value === "admin" && password.value === "1234") {
+      adminPanel.classList.remove("hidden");
+      uploadBtn.classList.remove("hidden");
+      editSiteName.value = data.siteName;
+      editName.value = data.name;
+      editTitle.value = data.title;
+      editAbout.value = data.about;
+      editEmail.value = data.email;
+      cvLink.value = data.cvUrl;
+    } else {
+      alert("Invalid login details");
+    }
+  }
+
+  uploadBtn.onclick = () => photoUpload.click();
+
+  photoUpload.onchange = () => {
+    const file = photoUpload.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      data.gallery.push(e.target.result);
+      localStorage.setItem("cvData", JSON.stringify(data));
+      loadContent();
+    };
+    reader.readAsDataURL(file);
+  };
+
+  function saveContent() {
+    data.siteName = editSiteName.value;
+    data.name = editName.value;
+    data.title = editTitle.value;
+    data.about = editAbout.value;
+    data.email = editEmail.value;
+    data.cvUrl = cvLink.value;
+    localStorage.setItem("cvData", JSON.stringify(data));
+    loadContent();
+    alert("CV content updated successfully");
+  }
+
+  loadContent();
+</script>
+
+</body>
+</html>
